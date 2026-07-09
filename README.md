@@ -1,31 +1,81 @@
 # taf-bcftools
 
-TAFFISH wrapper for [BCFtools](https://samtools.github.io/bcftools/), a
-command-line toolkit for variant calling, VCF/BCF manipulation, indexing,
-statistics, filtering, normalization, annotation, and related genomic variant
-workflows.
+`taf-bcftools` packages [BCFtools](https://samtools.github.io/bcftools/) and
+the matching HTSlib release for TAFFISH.
 
-This repository packages upstream BCFtools 1.23.1 and HTSlib 1.23.1 as a
-TAFFISH tool app. It exposes upstream `bcftools` through a versioned TAFFISH
-entry point while keeping the runtime environment inside a portable Debian 12
-container image.
+Package identity:
+
+- name: `bcftools`
+- command: `taf-bcftools`
+- kind: `tool`
+- version: `1.24-r1`
+- image: `ghcr.io/taffish/bcftools:1.24-r1`
+- native platforms: `linux/amd64`, `linux/arm64`
+- TAFFISH app license: Apache-2.0
+- upstream release: [BCFtools 1.24](https://github.com/samtools/bcftools/releases/tag/1.24)
+- runtime identity: `bcftools 1.24`, `Using htslib 1.24`
+
+## What This App Packages
+
+The image compiles the official BCFtools 1.24 and HTSlib 1.24 release tarballs.
+It keeps the upstream command surface, all installed BCFtools plugins, HTSlib
+companion programs, and the helper scripts installed by upstream `make install`.
+
+The source archives are pinned by SHA256:
+
+- BCFtools: `8caddc22610ee2851666047c859bb91da0c1e32d0c2ec553db6f153ad130e46f`
+- HTSlib: `28a8de191381c7a97a35675ceac76fa1ea95e7b678d6a2e9d600a7874e4077de`
+
+BCFtools is built with GNU Scientific Library support, so GSL-dependent
+commands such as `bcftools polysomy` and `bcftools cnv` are available.
+
+## Scope
+
+This app supports:
+
+- BCFtools commands for viewing, querying, calling, filtering, normalizing,
+  annotating, merging, indexing, statistics, consensus, CNV and RoH work
+- the packaged plugin system through `bcftools +PLUGIN` or
+  `bcftools plugin PLUGIN`
+- `bgzip`, `tabix`, `htsfile`, `annot-tsv`, and `ref-cache` from HTSlib
+- upstream helper scripts for GFF conversion, RoH processing and
+  visualization, ploidy plots, VCF utilities, and vcfstats plots
+- local files and HTSlib-supported remote URLs when the selected backend has
+  network access
+
+This app does not:
+
+- bundle reference genomes, annotation resources, or project-specific data
+- bundle `pdflatex` or `tectonic` for the optional final vcfstats summary PDF
+- perform workflow orchestration or choose scientifically appropriate
+  filtering, calling, normalization, or annotation parameters
+
+## BCFtools 1.24 Notes
+
+Important upstream changes include:
+
+- `+trio-dnm2` was removed and replaced by the new `+trio-dnm3` plugin
+- `bcftools csq` gained `--greedy`
+- `bcftools norm` gained `--no-realign[=NUM]`
+- `bcftools merge` gained `-m exact`
+- `+split-vep` gained SnpEff support
+- MAC/MAF filtering, annotation, CNV/RoH quality, localized alleles,
+  per-sample statistics, symbolic allele handling, and multiple other paths
+  received correctness fixes
+- HTSlib 1.24 adds security and input-validation fixes and removes
+  experimental CRAM 4.0 support
+
+Review the upstream release notes before depending on changed plugin or CRAM
+behavior.
 
 ## Installation
 
-Install from the public TAFFISH Hub index:
-
 ```sh
 taf update
-taf install bcftools
+taf install bcftools 1.24-r1
 ```
 
-Install the exact release:
-
-```sh
-taf install bcftools 1.23.1-r2
-```
-
-For local testing before the app is published to the public index:
+For local testing before publication:
 
 ```sh
 taf install --from .
@@ -33,20 +83,21 @@ taf install --from .
 
 ## Usage
 
-Show TAFFISH app help:
+Show TAFFISH wrapper help:
 
 ```sh
 taf-bcftools --help
 ```
 
-Show upstream BCFtools help and version:
+Show upstream help and version:
 
 ```sh
-taf-bcftools bcftools --help
+taf-bcftools -- --help
+taf-bcftools -- --version
 taf-bcftools bcftools --version
 ```
 
-Run common BCFtools workflows:
+Run common workflows:
 
 ```sh
 taf-bcftools bcftools view input.vcf.gz
@@ -54,22 +105,28 @@ taf-bcftools bcftools stats input.vcf.gz > input.vchk
 taf-bcftools bcftools norm -f reference.fa input.vcf.gz -Oz -o normalized.vcf.gz
 taf-bcftools bcftools filter -i 'QUAL>=30' input.vcf.gz -Oz -o filtered.vcf.gz
 taf-bcftools bcftools index filtered.vcf.gz
+taf-bcftools bcftools +fill-tags input.vcf.gz -Oz -o tagged.vcf.gz -- -t AC,AN,AF
 ```
 
-Because this is a command-mode TAFFISH tool, the first non-option argument is
-treated as a command available inside the container image. Use explicit command
-mode for BCFtools itself and for companion tools:
+Use companion commands:
+
+```sh
+taf-bcftools bgzip -c input.vcf > input.vcf.gz
+taf-bcftools tabix -p vcf input.vcf.gz
+taf-bcftools htsfile input.vcf.gz
+taf-bcftools plot-vcfstats -P -p stats-plots input.vchk
+taf-bcftools roh-viz --help
+```
+
+## Command Mode
+
+This is a thin `<taf-app:container:...>` wrapper. A first non-option argument
+is treated as an executable inside the image. BCFtools subcommands are not
+standalone executables, so use:
 
 ```sh
 taf-bcftools bcftools view input.vcf.gz
-taf-bcftools bgzip -c input.vcf > input.vcf.gz
-taf-bcftools tabix -p vcf input.vcf.gz
-taf-bcftools plot-vcfstats -P -p stats-plots input.vchk
 ```
-
-BCFtools subcommands such as `view`, `stats`, `norm`, and `filter` are
-subcommands of the `bcftools` executable, not standalone commands in the image.
-Use `taf-bcftools bcftools <SUBCOMMAND> ...` for normal BCFtools workflows.
 
 Do not use:
 
@@ -77,114 +134,87 @@ Do not use:
 taf-bcftools view input.vcf.gz
 ```
 
-`view` is not a standalone executable in the container image.
+Use `taf-bcftools -- --help` or `taf-bcftools -- --version` to pass
+option-leading arguments to the default `bcftools` command.
 
-When passing an upstream option through the default wrapper, use `--` so the
-option is handled by BCFtools instead of the TAFFISH wrapper:
+## Container Contents
 
-```sh
-taf-bcftools -- --help
-taf-bcftools -- --version
-```
+Main commands:
 
-For most day-to-day use, explicit command mode is clearer:
+- `bcftools`
+- `bgzip`
+- `tabix`
+- `htsfile`
+- `annot-tsv`
+- `ref-cache`
 
-```sh
-taf-bcftools bcftools --help
-taf-bcftools bcftools --version
-```
+Installed upstream helper scripts:
 
-## Package
+- `color-chrs.pl`
+- `gff2gff`, `gff2gff.py`
+- `guess-ploidy.py`
+- `plot-vcfstats`, `plot-roh.py`
+- `roh-viz`, `run-roh.pl`
+- `vcfutils.pl`, `vrfs-variances`
 
-```text
-name: bcftools
-command: taf-bcftools
-version: 1.23.1-r2
-kind: tool
-image: ghcr.io/taffish/bcftools:1.23.1-r2
-```
+Runtime support includes Perl, Python 3, `gffutils`, NumPy, Matplotlib,
+`gzip`/`gunzip`, Bash, and `wget`. These are included because upstream helper
+scripts invoke or import them.
 
-## Container
+`roh-viz --embed-d3 1` uses `wget` to retrieve D3/Pako resources while
+generating a self-contained report, so that mode requires network access.
+Without embedding, the generated HTML references upstream CDN resources when
+opened.
 
-The container image is built from `docker/Dockerfile`. It compiles HTSlib
-1.23.1 and BCFtools 1.23.1 from upstream release tarballs in a builder stage,
-then copies the installed BCFtools runtime into a slim runtime image.
+## Inputs and Outputs
 
-The image includes:
+BCFtools accepts VCF, compressed VCF, BCF, and command-specific alignment,
+reference, region, annotation, sample, or index inputs. Exact requirements
+depend on the selected subcommand.
 
-```text
-bcftools
-bgzip
-tabix
-htsfile
-plot-vcfstats
-python
-perl
-```
+Output may be VCF/BCF, compressed streams, indexes, tables, statistics,
+consensus sequences, plots, or HTML. BCFtools writes many results to stdout by
+default; use shell redirection or the upstream `-o` option as documented.
+Paths must be visible to the selected container backend.
 
-BCFtools is built with GNU Scientific Library support so GSL-dependent commands
-such as `bcftools polysomy` are available. The runtime image also includes a
-small Python environment with `numpy` and `matplotlib` for BCFtools plotting
-helpers such as `bcftools cnv -p`, `plot-roh.py`, and `plot-vcfstats`, plus
-`gffutils` for `gff2gff.py`.
+## Plotting Boundary
 
-`plot-vcfstats -P` is supported for generating plot outputs without a summary
-PDF. The default PDF mode of `plot-vcfstats` requires `pdflatex` or `tectonic`;
-that TeX engine is not bundled in this image to avoid adding a large document
-toolchain to the BCFtools runtime. If a final PDF is needed, run
-`plot-vcfstats -P` first and create the PDF in a downstream document/TeX
-environment.
+`plot-vcfstats -P` generates plot files without the final summary PDF and is
+fully supported in this image. The default PDF mode additionally requires
+`pdflatex` or `tectonic`; neither TeX engine is bundled because it would add a
+large document toolchain to this general-purpose BCFtools image. Generate the
+plots with `-P`, then create the PDF in a separate TeX environment when needed.
 
-The TAFFISH metadata declares a Docker smoke check:
+## Testing
 
-```text
-exist: bcftools, bgzip, tabix, plot-vcfstats, python, perl
-test:  bcftools --help
-test:  bcftools --version 2>&1 | grep -F 'bcftools 1.23.1' >/dev/null
-test:  bcftools polysomy -h 2>&1 | grep -F 'bcftools polysomy' >/dev/null
-test:  bcftools cnv -h 2>&1 | grep -F 'bcftools cnv' >/dev/null
-test:  bcftools plugin -l >/dev/null
-test:  plot-vcfstats -h >/dev/null
-test:  python -c 'import gffutils, matplotlib, numpy'
-test:  bgzip --help >/dev/null
-test:  tabix --help >/dev/null
-```
+The offline, independent smoke tests cover:
 
-During TAFFISH Hub indexing, this smoke metadata is used to verify that the
-published image can be inspected, that the upstream executable and companion
-tools are available, that GSL-enabled BCFtools features are present, and that
-the packaged BCFtools command reports version 1.23.1.
+- exact BCFtools and HTSlib runtime versions
+- core help, GSL-enabled commands, and BCFtools 1.24 option markers
+- the `+trio-dnm3` transition and removal of `+trio-dnm2`
+- a real `+fill-tags` plugin execution on a tiny VCF
+- real `bgzip` compression, `tabix` indexing, and BCFtools reading
+- real `bcftools stats` and Matplotlib-backed `plot-vcfstats -P` output
+- real `roh-viz` HTML generation through its gzip/gunzip and BCFtools path
+- Python imports, helper discovery, gzip/gunzip, and all installed HTSlib commands
 
-## License Boundary
+Smoke does not test production-scale calling, remote services, the
+network-dependent `roh-viz --embed-d3 1` mode, or the external TeX/PDF path.
 
-The TAFFISH app packaging files are licensed under Apache-2.0. The packaged upstream BCFtools software is covered by: MIT/Expat or GPL. Bundled third-party components, datasets, models, and external resources keep their own license terms.
+## License and Citation
 
-## Upstream
+The TAFFISH app packaging is Apache-2.0. Upstream BCFtools and HTSlib retain
+their own licenses. BCFtools is generally available under MIT/Expat terms, but
+this image enables GSL and the resulting BCFtools binary is distributed under
+GPL terms as documented by upstream. The original BCFtools and HTSlib license
+texts are retained under `/opt/bcftools/share/licenses/` in the image.
 
-- Project: BCFtools
-- Homepage: <https://samtools.github.io/bcftools/>
-- Source: <https://github.com/samtools/bcftools>
-- Release tags: <https://github.com/samtools/bcftools/releases>
-- Documentation: <https://samtools.github.io/bcftools/bcftools.html>
-- Upstream license: MIT/Expat; this packaged binary is distributed as GPL-3.0
-  because it links against GNU Scientific Library to enable GSL-dependent
-  functionality.
+Please cite:
 
-## Maintainer Notes
+> Danecek P, et al. Twelve years of SAMtools and BCFtools.
+> GigaScience. 2021. DOI: [10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008).
 
-Useful checks before publishing:
+Upstream documentation:
 
-```sh
-taf check
-taf compile -- --help
-taf compile -- bcftools --version
-taf publish --release --dry-run
-docker build --check -f docker/Dockerfile .
-docker build -t ghcr.io/taffish/bcftools:1.23.1-r2 -f docker/Dockerfile .
-docker run --rm ghcr.io/taffish/bcftools:1.23.1-r2 bcftools --version
-docker run --rm ghcr.io/taffish/bcftools:1.23.1-r2 bcftools plugin -l
-```
-
-The repository wrapper files are licensed under Apache-2.0. The packaged
-BCFtools binary and third-party runtime components are distributed under their
-own upstream licenses.
+- <https://samtools.github.io/bcftools/bcftools.html>
+- <https://github.com/samtools/bcftools>
