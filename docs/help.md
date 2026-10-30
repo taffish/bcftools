@@ -1,87 +1,70 @@
-taf-bcftools 1.24-r1
+taf-bcftools 1.25-r1
 
 Purpose:
-  Run BCFtools 1.24 with HTSlib 1.24 for VCF/BCF manipulation,
-  variant calling, filtering, normalization, annotation, indexing,
-  statistics, plugins, and related helper scripts.
+  Manipulate VCF/BCF, call/filter variants, index files and create statistics
+  and plots with BCFtools 1.25 and HTSlib 1.25.
 
 Usage:
-  taf-bcftools -- --help
-  taf-bcftools -- --version
   taf-bcftools bcftools SUBCOMMAND [ARGS...]
   taf-bcftools COMMAND [ARGS...]
+  taf-bcftools -- --help
 
-Common workflows:
+Common tasks:
   taf-bcftools bcftools view input.vcf.gz
-  taf-bcftools bcftools stats input.vcf.gz > input.vchk
-  taf-bcftools bcftools norm -f ref.fa input.vcf.gz -Oz -o normalized.vcf.gz
-  taf-bcftools bcftools filter -i 'QUAL>=30' input.vcf.gz -Oz -o filtered.vcf.gz
+  taf-bcftools bcftools filter -i '"QUAL>=30"' input.vcf.gz -Oz -o filtered.vcf.gz
   taf-bcftools bcftools index filtered.vcf.gz
+  taf-bcftools bcftools norm -f ref.fa input.vcf.gz -Oz -o normalized.vcf.gz
   taf-bcftools bcftools +fill-tags input.vcf.gz -Oz -o tagged.vcf.gz -- -t AC,AN,AF
-
-Companion commands:
   taf-bcftools bgzip -c input.vcf > input.vcf.gz
   taf-bcftools tabix -p vcf input.vcf.gz
-  taf-bcftools htsfile input.vcf.gz
-  taf-bcftools plot-vcfstats -P -p stats-plots input.vchk
-  taf-bcftools roh-viz --help
+  taf-bcftools bcftools stats input.vcf.gz > stats.vchk
+  taf-bcftools plot-vcfstats -P -p plots stats.vchk
 
-Packaged commands:
-  bcftools                         Main BCFtools executable and plugins
-  bgzip, tabix, htsfile            HTSlib compression, indexing, inspection
-  annot-tsv, ref-cache             HTSlib annotation and reference caching
-  plot-vcfstats, plot-roh.py       Statistics and RoH plotting helpers
-  roh-viz, run-roh.pl              RoH visualization and batch helper
-  gff2gff, gff2gff.py              GFF conversion helpers for bcftools csq
-  guess-ploidy.py, vcfutils.pl     Ploidy plotting and VCF utilities
-  color-chrs.pl, vrfs-variances    Additional installed upstream helpers
-
-BCFtools 1.24:
-  +trio-dnm2 was replaced by +trio-dnm3.
-  csq adds --greedy; norm adds --no-realign[=NUM].
-  Review upstream release notes for corrected filtering, merging,
-  annotation, symbolic-allele, statistics, plugin, and CRAM behavior.
-
-Inputs:
-  VCF/VCF.GZ/BCF plus command-specific references, annotations,
-  alignments, regions, samples, or indexes.
+Required inputs:
+  VCF/BCF; reference-dependent commands additionally need the matching FASTA
+  and index. Alignments, annotation and sample files depend on the subcommand.
+  No reference genome is downloaded by these local-file examples.
 
 Key outputs:
-  VCF/BCF streams and files, indexes, tables, statistics, consensus
-  sequences, plots, and helper-generated HTML.
-  Many commands write to stdout unless -o or shell redirection is used.
+  VCF/BCF, CSI/TBI indexes, text statistics, PNG plots and RoH HTML.
+  Use -o or shell redirection; outputs remain in your mounted working directory.
 
-Command mode:
-  BCFtools subcommands are not standalone executables.
-  Use "taf-bcftools bcftools view ...", not "taf-bcftools view ...".
-  A first non-option argument selects an executable in the image.
+Offline RoH HTML:
+  In a new working directory, copy your VCF and bcftools roh output there.
+  taf-bcftools cp /opt/bcftools/share/roh-viz/d3.v7.min.js .
+  taf-bcftools cp /opt/bcftools/share/roh-viz/pako.min.js .
+  taf-bcftools roh-viz -e 1 -c 1 -i roh.txt -v input.vcf -l 0 -o report.html
+  Open report.html in a browser. No container port or running server is needed.
+  Without -e 1, the upstream report needs online CDNs. Missing local JS makes
+  upstream -e 1 download it; keep both supplied files in the working directory.
 
-Platform and resources:
-  Native image platforms: linux/amd64 and linux/arm64.
-  Supported backends: Docker, Podman, and Apptainer.
-  Input and output paths must be visible to the selected backend.
-  No external database is bundled or required for basic VCF/BCF work.
+Shared references outside your working directory:
+  An administrator may prepare a versioned directory once with readable FASTA
+  and its index. Ordinary users mount it read-only and choose the reference.
+  Docker:
+    TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS='--volume /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
+  Podman:
+    TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS='--volume /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
+  Apptainer:
+    TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS='--bind /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
 
-Boundaries:
-  Reference genomes and project-specific resources are user supplied.
-  plot-vcfstats -P works without TeX; the final summary PDF needs
-  pdflatex or tectonic in a separate environment.
-  roh-viz --embed-d3 1 downloads D3/Pako with wget while generating
-  an embedded report and therefore requires network access.
-  Scientific parameter choices remain the user's responsibility.
+Immediate notes:
+  The first non-option word selects an executable: use bcftools view, not view.
+  Arguments are shell expressions: preserve inner quotes for spaces or shell
+  operators, e.g. taf-bcftools bcftools view '"input with spaces.vcf"'.
+  plot-vcfstats -P omits the final summary PDF; TeX is not included.
+  Use explicit local references for offline work. REF_PATH URLs and ref-cache
+  are opt-in upstream network facilities, not automatic TAFFISH installation.
+  Native image platforms are amd64 and arm64. Apptainer requires Linux.
 
-Detailed documentation:
+More help:
+  taf-bcftools bcftools view --help
+  taf-bcftools roh-viz --help
   https://github.com/taffish/bcftools
   https://samtools.github.io/bcftools/bcftools.html
-  https://github.com/samtools/bcftools/releases/tag/1.24
 
 Wrapper options:
-  taf-bcftools --help       Show this TAFFISH help.
+  taf-bcftools --help       Show this installed-user help.
   taf-bcftools --version    Show TAFFISH package version.
   taf-bcftools --compile    Print generated shell code.
-  taf-bcftools -- --help    Pass --help to the default bcftools command.
-
-License:
-  TAFFISH packaging: Apache-2.0.
-  Upstream: MIT/Expat or GPL; this GSL-enabled build is distributed
-  under the applicable GPL terms.
+  taf-bcftools -- --version    Show upstream BCFtools and HTSlib versions.

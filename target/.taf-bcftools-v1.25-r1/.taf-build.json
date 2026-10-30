@@ -1,0 +1,6 @@
+{
+  "artifact": "taf-bcftools-v1.25-r1",
+  "schema": "taffish.build/v1",
+  "source_sha256": "ba068e0b65ad62d54d426f8db84c5c5aa39d86c5f85f8cd7500b9bba2254ae35",
+  "wrapper_sha256": "f5c204754a65f9f199daff996419e5c0355fcd2df26ff5d98c346f6e55ce8211"
+}

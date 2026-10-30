@@ -1,220 +1,212 @@
 # taf-bcftools
 
-`taf-bcftools` packages [BCFtools](https://samtools.github.io/bcftools/) and
-the matching HTSlib release for TAFFISH.
+`taf-bcftools` packages [BCFtools](https://samtools.github.io/bcftools/) and matching HTSlib for TAFFISH.
 
-Package identity:
-
-- name: `bcftools`
-- command: `taf-bcftools`
-- kind: `tool`
-- version: `1.24-r1`
-- image: `ghcr.io/taffish/bcftools:1.24-r1`
-- native platforms: `linux/amd64`, `linux/arm64`
-- TAFFISH app license: Apache-2.0
-- upstream release: [BCFtools 1.24](https://github.com/samtools/bcftools/releases/tag/1.24)
-- runtime identity: `bcftools 1.24`, `Using htslib 1.24`
+- Package/command: `bcftools` / `taf-bcftools`, kind `tool`, version `1.25-r1`.
+- Image: `ghcr.io/taffish/bcftools:1.25-r1`; native `linux/amd64` and `linux/arm64`.
+- Runtime: `bcftools 1.25`, `Using htslib 1.25`.
+- Packaging license: Apache-2.0; GSL-enabled upstream binary: applicable GPL terms.
 
 ## What This App Packages
 
-The image compiles the official BCFtools 1.24 and HTSlib 1.24 release tarballs.
-It keeps the upstream command surface, all installed BCFtools plugins, HTSlib
-companion programs, and the helper scripts installed by upstream `make install`.
+Official [BCFtools 1.25](https://github.com/samtools/bcftools/releases/tag/1.25) and
+[HTSlib 1.25](https://github.com/samtools/htslib/releases/tag/1.25) source releases are
+compiled without algorithm patches. All installed BCFtools plugins, GSL support
+(`cnv`, `polysomy`), HTSlib companions and upstream installed scripts are retained.
 
-The source archives are pinned by SHA256:
+| Fixed input | SHA256 |
+| --- | --- |
+| BCFtools official tarball | `f96e583d2315998645bb56756f1c8f230c489512db2655b0f623198ebc8a2d99` |
+| HTSlib official tarball | `158c271e4e2986bb2dd11283b640edc10c56695b293df77a109ce99480303730` |
+| Debian 12 slim multi-platform base | `99c0b25c46d0214d5a2091092e7908907dcaecd6a962cde0ac700acee222b6f3` |
 
-- BCFtools: `8caddc22610ee2851666047c859bb91da0c1e32d0c2ec553db6f153ad130e46f`
-- HTSlib: `28a8de191381c7a97a35675ceac76fa1ea95e7b678d6a2e9d600a7874e4077de`
+The Dockerfile also fixes and checks D3 7.9.0/Pako 2.0.4 browser assets and their
+licenses. Debian repositories and indirect Python dependencies are not a snapshot;
+later rebuilding can resolve different revisions or fail if a source disappears.
+These limitations are documented beside the affected Dockerfile instructions.
+Checksums are never bypassed, and a later source failure does not authorize an
+unannounced upstream substitution.
 
-BCFtools is built with GNU Scientific Library support, so GSL-dependent
-commands such as `bcftools polysomy` and `bcftools cnv` are available.
+## Scope and Contents
 
-## Scope
+Supported capabilities include VCF/BCF viewing, conversion, filtering, calling,
+normalization, annotation, merging, indexing, statistics, consensus, CNV/RoH and
+plugins. Companion programs include `bgzip`, `tabix`, `htsfile`, `annot-tsv`,
+`ref-cache`, `plot-vcfstats`, `plot-roh.py`, `roh-viz`, `run-roh.pl`, `color-chrs.pl`,
+`gff2gff`, `gff2gff.py`, `guess-ploidy.py`, `vcfutils.pl` and `vrfs-variances`.
+Python 3 with gffutils 0.13, NumPy 1.26.4 and Matplotlib 3.8.4, Perl, Bash,
+gzip/gunzip and wget support these scripts.
 
-This app supports:
+No production reference genomes, annotation databases or learned models are
+bundled. There is no GPU, MPI, desktop GUI or managed browser service. `roh-viz`
+is an upstream static HTML generator, not a TAFFISH-authored analysis report.
+The final `plot-vcfstats` summary PDF needs an external TeX toolchain; this image
+supports `-P` plots and intentionally does not bundle pdflatex/tectonic.
 
-- BCFtools commands for viewing, querying, calling, filtering, normalizing,
-  annotating, merging, indexing, statistics, consensus, CNV and RoH work
-- the packaged plugin system through `bcftools +PLUGIN` or
-  `bcftools plugin PLUGIN`
-- `bgzip`, `tabix`, `htsfile`, `annot-tsv`, and `ref-cache` from HTSlib
-- upstream helper scripts for GFF conversion, RoH processing and
-  visualization, ploidy plots, VCF utilities, and vcfstats plots
-- local files and HTSlib-supported remote URLs when the selected backend has
-  network access
+## Upstream Changes
 
-This app does not:
+BCFtools 1.25 adds `--progress` to view/norm/mpileup, `sort --threads`, additional
+`csq --format` fields and `--allow`, and the `+fill-tags` CTX/CpG annotations.
+It fixes negated-regex filtering and several normalization, symbolic-allele,
+annotation and sample-handling paths. `norm` now updates AC/AN unless disabled
+with the upstream option. HTSlib includes input-validation/security and CRAM
+improvements. Consult the release notes before interpreting changed results;
+packaging smoke is not a scientific validation of every upstream algorithm.
 
-- bundle reference genomes, annotation resources, or project-specific data
-- bundle `pdflatex` or `tectonic` for the optional final vcfstats summary PDF
-- perform workflow orchestration or choose scientifically appropriate
-  filtering, calling, normalization, or annotation parameters
+## Install and Command Mode
 
-## BCFtools 1.24 Notes
-
-Important upstream changes include:
-
-- `+trio-dnm2` was removed and replaced by the new `+trio-dnm3` plugin
-- `bcftools csq` gained `--greedy`
-- `bcftools norm` gained `--no-realign[=NUM]`
-- `bcftools merge` gained `-m exact`
-- `+split-vep` gained SnpEff support
-- MAC/MAF filtering, annotation, CNV/RoH quality, localized alleles,
-  per-sample statistics, symbolic allele handling, and multiple other paths
-  received correctness fixes
-- HTSlib 1.24 adds security and input-validation fixes and removes
-  experimental CRAM 4.0 support
-
-Review the upstream release notes before depending on changed plugin or CRAM
-behavior.
-
-## Installation
-
-```sh
-taf update
-taf install bcftools 1.24-r1
-```
-
-For local testing before publication:
-
-```sh
-taf install --from .
-```
-
-## Usage
-
-Show TAFFISH wrapper help:
+After publication: `taf update`, then `taf install bcftools 1.25-r1`.
+For a source checkout, use `taf check` and `taf build`; the generated wrapper is
+`target/taf-bcftools-v1.25-r1`. `taf run -b docker -- --version` is a development
+probe, not a substitute for the built-wrapper checks.
 
 ```sh
 taf-bcftools --help
-```
-
-Show upstream help and version:
-
-```sh
-taf-bcftools -- --help
 taf-bcftools -- --version
-taf-bcftools bcftools --version
-```
-
-Run common workflows:
-
-```sh
 taf-bcftools bcftools view input.vcf.gz
-taf-bcftools bcftools stats input.vcf.gz > input.vchk
-taf-bcftools bcftools norm -f reference.fa input.vcf.gz -Oz -o normalized.vcf.gz
-taf-bcftools bcftools filter -i 'QUAL>=30' input.vcf.gz -Oz -o filtered.vcf.gz
+taf-bcftools bcftools filter -i '"QUAL>=30"' input.vcf.gz -Oz -o filtered.vcf.gz
 taf-bcftools bcftools index filtered.vcf.gz
 taf-bcftools bcftools +fill-tags input.vcf.gz -Oz -o tagged.vcf.gz -- -t AC,AN,AF
-```
-
-Use companion commands:
-
-```sh
 taf-bcftools bgzip -c input.vcf > input.vcf.gz
 taf-bcftools tabix -p vcf input.vcf.gz
-taf-bcftools htsfile input.vcf.gz
-taf-bcftools plot-vcfstats -P -p stats-plots input.vchk
-taf-bcftools roh-viz --help
 ```
 
-## Command Mode
+This is a thin container wrapper. The first non-option word selects an executable;
+use `bcftools view`, not `view`. TAFFISH arguments are shell expressions: retain
+literal inner quotes around a path with spaces (`'"input with spaces.vcf"'`) or
+an expression containing shell operators. Do not interpolate untrusted text as
+shell code. `--compile` shows the resulting command before execution.
 
-This is a thin `<taf-app:container:...>` wrapper. A first non-option argument
-is treated as an executable inside the image. BCFtools subcommands are not
-standalone executables, so use:
+## Inputs, Outputs and Shared References
+
+Inputs are VCF/BCF plus subcommand-specific FASTA, FASTA index, alignments, region,
+sample or annotation files. Match the reference build and contig names yourself.
+Outputs include VCF/BCF, CSI/TBI indexes, text statistics, consensus, plots and HTML.
+They go to stdout or the requested writable path; no output is intended for `/opt`.
+Matplotlib may use a temporary cache; set `MPLCONFIGDIR` to a writable directory
+when running under a restrictive policy. Image contents remain read-only compatible.
+
+Resources are classified at file/content identity level:
+
+- Supplied FASTA plus index, GFF and annotation files are explicit project inputs.
+  Record their source/version/checksum and license. No species/build is selected
+  or downloaded automatically. A missing local reference is an error.
+- D3/Pako are small, versioned, checksummed, redistributable bundled software,
+  not per-user downloaded models or a reference catalog.
+- HTSlib `ref-cache` is an optional upstream HTTP reference proxy. Its resource
+  unit is an M5/MD5-addressed raw uppercase sequence, not a BCFtools release bundle.
+  Upstream verifies downloaded MD5, stages before rename and never evicts entries.
+  It only fetches when explicitly started and requested; `-U` disables upstream
+  access. This app preserves the executable, but does not install a system daemon,
+  expose a network service or claim production reference-service lifecycle QA.
+  A new TAFFISH catalog/downloader is not introduced: the main analysis interface
+  consumes user-selected local files; sites operating the separate proxy should
+  follow [HTSlib's ref-cache manual](https://www.htslib.org/doc/ref-cache.html).
+  The scope of this release is CLI/local references and read-only sharing;
+  managed reference-proxy operation is deferred to a separate app.
+
+An administrator can prepare a versioned reference directory once, e.g.
+`/usr/local/share/taffish/databases/bcftools/reference-build-id` or
+`/opt/taffish/databases/bcftools/reference-build-id`; a personal equivalent is
+`~/.local/share/taffish/databases/bcftools/reference-build-id`. Use traversable
+directories (normally 0755), readable regular files (0644), and prebuild the FASTA
+index before making the directory read-only. Record and verify hashes before
+sharing. Users need not redownload it. Sharing depends on each reference's terms;
+the software license is not a license for third-party reference data.
+
+There is no automatic root discovery or fallback download. Choose an explicit
+mount and `-f` path, preserving upstream scientific choices and avoiding hidden
+resource replacement. `REF_PATH` can explicitly select a prepared MD5 store or
+remote endpoint; do not use remote URLs for reproducible offline runs.
+
+## Backends
+
+Select one backend with `TAFFISH_CONTAINER_BACKEND=docker`, `podman` or
+`apptainer`. Ordinary CLI/plot commands are otherwise identical. Apptainer needs
+Linux. For an explicit shared reference outside the normal working-directory bind:
 
 ```sh
-taf-bcftools bcftools view input.vcf.gz
+TAFFISH_CONTAINER_BACKEND=docker TAFFISH_DOCKER_RUN_ARGS='--volume /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
+TAFFISH_CONTAINER_BACKEND=podman TAFFISH_PODMAN_RUN_ARGS='--volume /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
+TAFFISH_CONTAINER_BACKEND=apptainer TAFFISH_APPTAINER_RUN_ARGS='--bind /srv/refs:/refs:ro' taf-bcftools bcftools norm -f /refs/ref.fa input.vcf.gz -Oz -o norm.vcf.gz
 ```
 
-Do not use:
+Read-only mounts do not grant host permissions. For paths containing spaces,
+preserve quotes inside the RUN_ARGS value as well. Backend-specific site security
+and administrator setup remain outside this app; no sudo or daemon installation
+is required for normal CLI analysis.
+
+## Plots and Offline HTML
 
 ```sh
-taf-bcftools view input.vcf.gz
+taf-bcftools bcftools stats input.vcf.gz > stats.vchk
+taf-bcftools plot-vcfstats -P -p plots stats.vchk
 ```
 
-Use `taf-bcftools -- --help` or `taf-bcftools -- --version` to pass
-option-leading arguments to the default `bcftools` command.
+For RoH, create a new working directory, place `input.vcf` and the `bcftools roh`
+text result `roh.txt` there, then use the same commands on all three backends:
 
-## Container Contents
+```sh
+taf-bcftools cp /opt/bcftools/share/roh-viz/d3.v7.min.js .
+taf-bcftools cp /opt/bcftools/share/roh-viz/pako.min.js .
+taf-bcftools roh-viz -e 1 -c 1 -i roh.txt -v input.vcf -l 0 -o report.html
+```
 
-Main commands:
+Open `report.html` directly in a browser. These local JS filenames are recognized
+by the unmodified upstream embedding code; no server, port, CDN or container must
+remain running once the embedded report exists. Use a fresh output directory to
+avoid replacing unrelated JS files. Without `-e 1`, upstream links to online CDNs;
+with `-e 1` but without the two local assets, upstream wget downloads them. Thus
+the documented local-copy procedure is necessary for offline generation.
+Upstream `roh-viz -o` replaces an existing output file; it has no separate force
+confirmation. Choose a new report path when you need to preserve an earlier run.
 
-- `bcftools`
-- `bgzip`
-- `tabix`
-- `htsfile`
-- `annot-tsv`
-- `ref-cache`
+## Verification and Troubleshooting
 
-Installed upstream helper scripts:
+Local candidate validation on 2026-10-28/29 used native builds of both declared
+platforms and the actual generated wrapper. It is not evidence of publication or
+of a completed public GitHub Actions/Index run.
 
-- `color-chrs.pl`
-- `gff2gff`, `gff2gff.py`
-- `guess-ploidy.py`
-- `plot-vcfstats`, `plot-roh.py`
-- `roh-viz`, `run-roh.pl`
-- `vcfutils.pl`, `vrfs-variances`
+| Native host / backend | Independent offline manifest tests | Real wrapper |
+| --- | --- | --- |
+| xjp Linux amd64 / Docker | Normal, read-only rootfs, non-root with no capabilities: PASS | PASS |
+| xjp Linux amd64 / Podman | Normal, read-only rootfs, non-root with no capabilities: PASS | PASS |
+| xjp Linux amd64 / Apptainer | Actual read-only SIF, clean/contained, offline: PASS | PASS |
+| Local ARM64 / Docker | Normal, read-only rootfs, non-root with no capabilities: PASS | PASS |
+| Local ARM64 / Podman | Normal, read-only rootfs, non-root with no capabilities: PASS | PASS |
+| ARM64 Linux / Apptainer | Not separately validated | Not separately validated |
 
-Runtime support includes Perl, Python 3, `gffutils`, NumPy, Matplotlib,
-`gzip`/`gunzip`, Bash, and `wget`. These are included because upstream helper
-scripts invoke or import them.
+The manifest checks cover exact versions and exit codes, interfaces, plugins,
+indexed VCF reads, 1.25 options, native PNG and embedded HTML generation. Wrapper
+checks additionally cover arguments/paths with spaces, missing inputs, read-only
+shared references and alias mounts, and a tiny alignment-to-pileup-to-call path.
+The generated upstream HTML was opened directly as a local file and its charts,
+selection controls, zoom and narrow-window display were confirmed by the maintainer.
+Browser console/network diagnostics were not captured by automation; the embedded
+artifact and runtime generation do not require external scripts or a server.
 
-`roh-viz --embed-d3 1` uses `wget` to retrieve D3/Pako resources while
-generating a self-contained report, so that mode requires network access.
-Without embedding, the generated HTML references upstream CDN resources when
-opened.
+Docker image sizes are 408,985,742 bytes (amd64, about 409.0 MB) and 420,057,146
+bytes (arm64, about 420.1 MB). Multi-stage compilation keeps sources, build tools,
+headers and static libraries out of the final image; package caches and pip/setup
+tooling are removed in their installation layer. Python plotting dependencies
+remain because upstream helpers need them. These are local uncompressed image
+sizes, not registry transfer sizes or a promise of permanent reproducibility.
+Build-time probes are limited to exact identity, tiny plugin and indexing paths;
+browser rendering and time-sensitive checks do not gate ARM64 compilation.
 
-## Inputs and Outputs
-
-BCFtools accepts VCF, compressed VCF, BCF, and command-specific alignment,
-reference, region, annotation, sample, or index inputs. Exact requirements
-depend on the selected subcommand.
-
-Output may be VCF/BCF, compressed streams, indexes, tables, statistics,
-consensus sequences, plots, or HTML. BCFtools writes many results to stdout by
-default; use shell redirection or the upstream `-o` option as documented.
-Paths must be visible to the selected container backend.
-
-## Plotting Boundary
-
-`plot-vcfstats -P` generates plot files without the final summary PDF and is
-fully supported in this image. The default PDF mode additionally requires
-`pdflatex` or `tectonic`; neither TeX engine is bundled because it would add a
-large document toolchain to this general-purpose BCFtools image. Generate the
-plots with `-P`, then create the PDF in a separate TeX environment when needed.
-
-## Testing
-
-The offline, independent smoke tests cover:
-
-- exact BCFtools and HTSlib runtime versions
-- core help, GSL-enabled commands, and BCFtools 1.24 option markers
-- the `+trio-dnm3` transition and removal of `+trio-dnm2`
-- a real `+fill-tags` plugin execution on a tiny VCF
-- real `bgzip` compression, `tabix` indexing, and BCFtools reading
-- real `bcftools stats` and Matplotlib-backed `plot-vcfstats -P` output
-- real `roh-viz` HTML generation through its gzip/gunzip and BCFtools path
-- Python imports, helper discovery, gzip/gunzip, and all installed HTSlib commands
-
-Smoke does not test production-scale calling, remote services, the
-network-dependent `roh-viz --embed-d3 1` mode, or the external TeX/PDF path.
+Reference-name/build mismatches require correcting the supplied inputs, not
+changing algorithms. Permission failures require a readable prepared reference
+and writable output/scratch. Missing local JS is fixed by the two explicit copies
+above. Optional TeX PDF, production-scale analysis, remote object stores, external
+ref-cache services and production reference installation are not certified by
+the synthetic packaging tests.
 
 ## License and Citation
 
-The TAFFISH app packaging is Apache-2.0. Upstream BCFtools and HTSlib retain
-their own licenses. BCFtools is generally available under MIT/Expat terms, but
-this image enables GSL and the resulting BCFtools binary is distributed under
-GPL terms as documented by upstream. The original BCFtools and HTSlib license
-texts are retained under `/opt/bcftools/share/licenses/` in the image.
+Packaging is Apache-2.0. BCFtools/HTSlib retain their original licenses under
+`/opt/bcftools/share/licenses/`; this GSL-enabled BCFtools build is subject to GPL
+terms. D3 (ISC) and Pako (MIT, including its upstream attribution) licenses are
+in `/opt/bcftools/share/roh-viz/`. No upstream source is modified.
 
-Please cite:
-
-> Danecek P, et al. Twelve years of SAMtools and BCFtools.
-> GigaScience. 2021. DOI: [10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008).
-
-Upstream documentation:
-
-- <https://samtools.github.io/bcftools/bcftools.html>
-- <https://github.com/samtools/bcftools>
+Cite Danecek et al., *Twelve years of SAMtools and BCFtools*, GigaScience (2021),
+[DOI: 10.1093/gigascience/giab008](https://doi.org/10.1093/gigascience/giab008).
