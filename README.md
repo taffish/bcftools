@@ -8,6 +8,16 @@ BCFtools calls variants and processes VCF and BCF files for filtering, annotatio
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+BCFtools 1.25 includes the `bcftools` command, plugins and HTSlib 1.25 utilities. Put the executable name after the launcher to choose among tools such as these.
+
+- **Variants and files** — `bcftools` is the default for VCF and BCF operations. `bgzip` compresses, `tabix` indexes and `htsfile` identifies file formats.
+- **Reports** — `plot-vcfstats` can produce plots with `-P`. The final PDF needs TeX, which is absent. `plot-roh.py` and `roh-viz` cover runs of homozygosity. `roh-viz` can overwrite reports and use the network unless you embed both supplied JavaScript files locally.
+- **References** — Supply your own indexed FASTA for reference-dependent work. `ref-cache` can fetch sequences over the network.
+- **Annotation and conversion** — `annot-tsv`, `gff2gff`, `gff2gff.py` and `vcfutils.pl` are included. `bcftools plugin -l` lists installed plugins.
+- **Other analysis and reporting scripts** — `run-roh.pl`, `color-chrs.pl`, `guess-ploidy.py` and `vrfs-variances`.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
