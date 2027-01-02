@@ -2,9 +2,14 @@
 
 BCFtools calls variants and processes VCF and BCF files for filtering, annotation and statistical summaries.
 
-> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
+BCFtools is developed by the [BCFtools project](https://www.htslib.org/). [TAFFISH](https://taffish.com) maintains this package and its container images.
 
-**TAFFISH Tool** · `bcftools` · `1.25-r1` · [Upstream](https://www.htslib.org/) · [TAFFISH Hub](https://taffish.github.io/en/apps/bcftools/1.25-r1/)
+> If you find TAFFISH useful in your research, please [cite our paper](https://doi.org/10.1093/bioinformatics/btag825).
+
+**TAFFISH Tool** · `bcftools` · `1.25-r1`
+
+📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/bcftools/1.25-r1/).\
+📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/bcftools) and [GHCR](https://github.com/taffish/bcftools/pkgs/container/bcftools).
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
